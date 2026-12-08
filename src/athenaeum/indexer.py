@@ -162,12 +162,15 @@ def _enrich_document_metadata(doc: Document) -> Document:
         enriched_metadata["filename"] = path.stem
         enriched_metadata["path_parts"] = path.parts
     
-    # Create new document with enriched metadata
+    # File-level lists (every entity and heading in the file) are for metadata filters only.
+    # Embedded with each chunk they would fill the embedding model's input (MiniLM reads
+    # 256 tokens) and push out the chunk's own text, so keep them out of embeddings and prompts.
+    file_level_keys = ["sections", "entities", "path_parts", "filename", "source_path"]
     return Document(
         text=content,  # Keep original content (with frontmatter)
         metadata=enriched_metadata,
-        excluded_embed_metadata_keys=doc.excluded_embed_metadata_keys,
-        excluded_llm_metadata_keys=doc.excluded_llm_metadata_keys,
+        excluded_embed_metadata_keys=[*doc.excluded_embed_metadata_keys, *file_level_keys],
+        excluded_llm_metadata_keys=[*doc.excluded_llm_metadata_keys, *file_level_keys],
     )
 
 
@@ -382,7 +385,7 @@ def _create_faiss_storage(index_dir: Path, embed_model: str) -> StorageContext:
     # Create new FAISS index with appropriate dimensions
     faiss_index = faiss.IndexFlatL2(dims)
     vector_store = FaissVectorStore(faiss_index=faiss_index)
-    return StorageContext.from_defaults(vector_store=vector_store, persist_dir=str(index_dir))
+    return StorageContext.from_defaults(vector_store=vector_store)
 
 
 def _persist_index(storage_context: StorageContext, index_dir: Path) -> None:
