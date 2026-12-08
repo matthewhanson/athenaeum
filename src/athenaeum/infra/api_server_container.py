@@ -254,6 +254,7 @@ class APIServerContainerConstruct(Construct):
         # CDK names the API deployment from its methods, and some changes (dropping the preflight
         # methods, a new streaming mode) leave the name as it was, so the stage keeps serving the
         # old deployment. Naming it from these settings too makes any change publish a new one.
+        assert self.api.latest_deployment is not None  # LambdaRestApi deploys by default
         self.api.latest_deployment.add_to_logical_id(
             {
                 "streaming": streaming,
