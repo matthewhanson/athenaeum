@@ -98,7 +98,8 @@ Only use if index is too large (>8GB) for container images.
    from athenaeum.infra import MCPServerContainerConstruct
 
    server = MCPServerContainerConstruct(
-       stack, "Server",
+       stack,
+       "Server",
        dockerfile_path="./Dockerfile",
        docker_build_context=".",
        index_path=None,  # Baked into image

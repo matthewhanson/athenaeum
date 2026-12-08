@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Initial release of Athenaeum - A specialized RAG (Retrieval-Augmented Generation) system designed for RPG world knowledge bases.
 
 ### Features
+
 - **🎲 RPG-Optimized:**
   - Timeline search tool for chronological queries with year-based filtering
   - Classification system for secret knowledge management (PUBLIC/GUARDED/FORBIDDEN)

@@ -13,6 +13,7 @@ A specialized RAG (Retrieval-Augmented Generation) system designed for **RPG wor
 ## Features
 
 ### 🎲 RPG-Optimized
+
 - **⏱️ Timeline Search**: Query events by year ranges ("What happened between SE 1000-2000?")
 - **🔒 Secret Knowledge Management**: Optional classification system to guard sensitive campaign information
 - **🎭 Multi-Persona Support**: Switch between AI characters (wise scholar, neutral librarian, NPC) per request
@@ -21,6 +22,7 @@ A specialized RAG (Retrieval-Augmented Generation) system designed for **RPG wor
 - **🤖 Tool-Calling Chat**: LLM searches multiple times to build comprehensive answers
 
 ### 🛠️ Developer-Friendly
+
 - **⚡ FastAPI Server**: Clean REST API with OpenAPI docs ([API Reference](API.md))
 - **🐳 Lambda Ready**: Container-based serverless deployment with AWS CDK
 - **🧪 Well-Tested**: Comprehensive test suite covering all functionality
@@ -34,6 +36,7 @@ Athenaeum is purpose-built for RPG campaign settings and world-building. Here's 
 ### Campaign Knowledge Base
 
 **Example: [Nomikos (Shadow World)](https://nomikos.vroomfogle.com)**
+
 - **30+ years of campaign lore** indexed from markdown source documents
 - **Two AI personas**: Andraax (cryptic ancient scholar who guards secrets) and Scribe (neutral librarian who answers everything)
 - **Timeline search**: Query thousands of years of in-game history ("What happened during the Wars of Dominion?")
@@ -43,21 +46,25 @@ Athenaeum is purpose-built for RPG campaign settings and world-building. Here's 
 ### What You Can Build
 
 **Game Master Assistant:**
+
 - Query NPC backgrounds, faction relationships, and plot threads
 - Timeline search for historical context ("What was happening 100 years before this campaign?")
 - Multiple personas (town guard, sage, suspicious merchant) with different knowledge levels
 
 **Player-Facing Lore Database:**
+
 - Public persona for common knowledge, secret persona for DM-only information
 - Classification guards spoilers and surprise plot elements
 - Players ask questions in-character and get in-world responses
 
 **World-Building Tool:**
+
 - Vector search finds thematic connections across your lore
 - Timeline search reveals patterns in your world's history
 - Chat tool-calling lets you explore complex questions across multiple sources
 
 **Campaign Prep:**
+
 - "What factions are active in this region?"
 - "Show me all events involving the royal family between years 450-600"
 - "What do players know about the artifact?" (uses classification to avoid spoilers)
@@ -97,7 +104,7 @@ Here's how to set up a knowledge base for your RPG campaign:
 
 Organize your lore as markdown files:
 
-```
+```text
 my-campaign/
 ├── world/
 │   ├── geography.md      # Continents, cities, terrain
@@ -164,7 +171,7 @@ curl -X POST http://localhost:8000/chat \
 
 ### 5. Deploy to Production (Optional)
 
-See [Deployment](#deployment) section for AWS Lambda setup. Cost: ~$1-2/month for typical campaign use.
+See [Deployment](#aws-lambda-deployment) section for AWS Lambda setup. Cost: ~$1-2/month for typical campaign use.
 
 ## Usage
 
@@ -224,6 +231,7 @@ uv run athenaeum serve --index ./index --host 0.0.0.0 --port 8000
 # With auto-reload for development
 uv run athenaeum serve --index ./index --reload
 ```
+
 ## AWS Lambda Deployment
 
 Athenaeum provides example deployment configurations for AWS Lambda using **Docker container images** (required for PyTorch + ML dependencies).
@@ -280,15 +288,17 @@ from aws_cdk import Stack, CfnOutput, Duration
 from athenaeum.infra import APIServerContainerConstruct
 import os
 
+
 class MyStack(Stack):
     def __init__(self, scope, construct_id, **kwargs):
         super().__init__(scope, construct_id, **kwargs)
 
         server = APIServerContainerConstruct(
-            self, "Server",
-            dockerfile_path="./Dockerfile",      # Your Dockerfile
-            docker_build_context=".",             # Build from current dir
-            index_path=None,                      # Index baked into image
+            self,
+            "Server",
+            dockerfile_path="./Dockerfile",  # Your Dockerfile
+            docker_build_context=".",  # Build from current dir
+            index_path=None,  # Index baked into image
             environment={
                 "OPENAI_API_KEY": os.environ["OPENAI_API_KEY"],
             },
@@ -335,6 +345,7 @@ cdk deploy
 Athenaeum provides a FastAPI-based REST API with multiple endpoints for document retrieval and question answering.
 
 **Quick Overview:**
+
 - **`GET /health`** - Health check
 - **`GET /models`** - List available models
 - **`GET /personas`** - List available personas
@@ -342,6 +353,7 @@ Athenaeum provides a FastAPI-based REST API with multiple endpoints for document
 - **`POST /chat`** - Interactive chat with tool calling (primary endpoint)
 
 **Key Features:**
+
 - 🎭 **Personas**: Switch AI behavior per-request without redeployment
 - ⏱️ **Timeline Tool**: LLM autonomously searches by year ranges
 - 🔒 **Classification**: Optional pre-RAG filtering for secret knowledge
@@ -350,6 +362,7 @@ Athenaeum provides a FastAPI-based REST API with multiple endpoints for document
 **Complete Documentation:** See [API.md](API.md) for detailed endpoint documentation, request/response formats, examples, and configuration.
 
 **Interactive Docs:**
+
 - Swagger UI: `http://localhost:8000/docs`
 - ReDoc: `http://localhost:8000/redoc`
 

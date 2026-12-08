@@ -246,14 +246,10 @@ class APIServerContainerConstruct(Construct):
         # Set up custom domain if provided
         if custom_domain_name:
             if not certificate_arn:
-                raise ValueError(
-                    "certificate_arn is required when custom_domain_name is provided"
-                )
+                raise ValueError("certificate_arn is required when custom_domain_name is provided")
 
             # Import the certificate
-            certificate = acm.Certificate.from_certificate_arn(
-                self, "Certificate", certificate_arn
-            )
+            certificate = acm.Certificate.from_certificate_arn(self, "Certificate", certificate_arn)
 
             # Create custom domain with REGIONAL endpoint (simpler, cheaper for low-traffic apps)
             # REGIONAL = DNS points directly to API Gateway (no CloudFront)
@@ -279,8 +275,8 @@ class APIServerContainerConstruct(Construct):
             # Store the custom domain and regional domain name for DNS
             # REGIONAL endpoint: DNS CNAME points to domain.domain_name_alias_domain_name
             # This is the API Gateway regional endpoint (e.g., d-abc123.execute-api.us-east-1.amazonaws.com)
-            self.custom_domain_name = custom_domain_name
-            self.regional_domain_name = domain.domain_name_alias_domain_name
+            self.custom_domain_name: str | None = custom_domain_name
+            self.regional_domain_name: str | None = domain.domain_name_alias_domain_name
             self.api_url = f"https://{custom_domain_name}"
         else:
             self.custom_domain_name = None
