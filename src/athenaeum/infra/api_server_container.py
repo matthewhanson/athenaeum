@@ -88,6 +88,7 @@ class APIServerContainerConstruct(Construct):
         custom_domain_name: str | None = None,
         certificate_arn: str | None = None,
         streaming: bool = False,
+        gateway_cors: bool = True,
         throttle: tuple[float, int] | None = None,
         **kwargs,
     ) -> None:
@@ -111,6 +112,9 @@ class APIServerContainerConstruct(Construct):
             streaming: Stream responses through API Gateway (Lambda response streaming, Lambda Web
                 Adapter in response_stream mode); also lifts API Gateway's 29-second limit
             throttle: (requests per second, burst) for the whole API stage
+            gateway_cors: Answer CORS preflight requests in API Gateway. Turn off when the app
+                handles CORS itself: API Gateway's preflight answers with the first allowed origin
+                whatever the request's origin, so it breaks a list of several.
         """
         if cors_allow_origins is None:
             cors_allow_origins = ["*"]
@@ -242,7 +246,9 @@ class APIServerContainerConstruct(Construct):
                 allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
                 allow_headers=["*"],  # Allow all headers for preflight
                 allow_credentials=True,
-            ),
+            )
+            if gateway_cors
+            else None,
         )
 
         # Create Lambda Function URL for SSE endpoint (supports streaming)
