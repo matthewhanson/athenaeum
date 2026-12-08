@@ -309,7 +309,7 @@ When asked about forbidden knowledge, deflect:
 
 **2. Place in prompts directory:**
 
-```
+```text
 prompts/
 ├── classification_prompt.txt       # Optional: classification rules
 ├── eldrin_system_prompt.md         # Persona 1
@@ -370,7 +370,7 @@ If this file exists, ALL questions are classified BEFORE RAG retrieval:
 
 ### Classification Prompt Example
 
-```
+```text
 You are a knowledge classifier for a fantasy RPG setting.
 
 Classify this question into ONE category:

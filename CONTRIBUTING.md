@@ -244,7 +244,7 @@ When working on CDK constructs:
    twine upload dist/*
    ```
 
-## Project Structure
+## Project Structure (Detailed)
 
 The codebase is organized by concern with clear separation between indexing, retrieval, and interface layers:
 

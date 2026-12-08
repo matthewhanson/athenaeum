@@ -97,7 +97,7 @@ Here's how to set up a knowledge base for your RPG campaign:
 
 Organize your lore as markdown files:
 
-```
+```text
 my-campaign/
 ├── world/
 │   ├── geography.md      # Continents, cities, terrain
@@ -164,7 +164,7 @@ curl -X POST http://localhost:8000/chat \
 
 ### 5. Deploy to Production (Optional)
 
-See [Deployment](#deployment) section for AWS Lambda setup. Cost: ~$1-2/month for typical campaign use.
+See [Deployment](#aws-lambda-deployment) section for AWS Lambda setup. Cost: ~$1-2/month for typical campaign use.
 
 ## Usage
 
