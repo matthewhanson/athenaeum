@@ -29,15 +29,15 @@ classifiers = [
     "Framework :: FastAPI",
 ]
 dependencies = [
-  "typer>=0.12", # CLI
-  "llama-index-core>=0.10.0", # Base LlamaIndex framework with MarkdownNodeParser
-  "llama-index-embeddings-huggingface>=0.2.0", # HuggingFace embeddings (sentence-transformers)
-  "llama-index-vector-stores-faiss>=0.1.0", # FAISS integration
-  "faiss-cpu>=1.7.4", # FAISS backend (CPU)
-  "fastapi>=0.108.0", # API framework
-  "uvicorn>=0.27.0", # ASGI server for FastAPI
-  "pydantic>=2.5.0", # Data validation
-  "torch>=2.0.0", # PyTorch (required by sentence-transformers)
+  "typer>=0.29.3", # CLI
+  "llama-index-core>=0.14.26", # Base LlamaIndex framework with MarkdownNodeParser
+  "llama-index-embeddings-huggingface>=0.9.0", # HuggingFace embeddings (sentence-transformers)
+  "llama-index-vector-stores-faiss>=0.8.0", # FAISS integration
+  "faiss-cpu>=1.16.1", # FAISS backend (CPU)
+  "fastapi>=0.165.1", # API framework
+  "uvicorn>=0.55.0", # ASGI server for FastAPI
+  "pydantic>=2.14.4", # Data validation
+  "torch>=2.15.0", # PyTorch (required by sentence-transformers)
   "transformers>=4.36", # Transformers (required by sentence-transformers)
   "openai>=1.0.0", # OpenAI API for chat/tool calling
 ]
@@ -52,27 +52,27 @@ Changelog = "https://github.com/matthewhanson/athenaeum/blob/main/CHANGELOG.md"
 [project.optional-dependencies]
 dev = [
   "pytest>=8.0",
-  "pytest-cov>=5.0",
-  "httpx>=0.27.0",  # For testing FastAPI
-  "pytest-asyncio>=0.23.0",  # For async tests
-  "ruff>=0.6",
+  "pytest-cov>=7.1.0",
+  "httpx>=0.29.0",  # For testing FastAPI
+  "pytest-asyncio>=1.5.0",  # For async tests
+  "ruff>=0.17.6",
   "mypy>=1.11",
-  "bandit>=1.7",
-  "pre-commit>=3.5",
+  "bandit>=1.9.4",
+  "pre-commit>=4.7.0",
 ]
 deploy = [
-  "aws-cdk-lib>=2.100.0",
+  "aws-cdk-lib>=2.278.0",
   "constructs>=10.0.0",
   "python-jose[cryptography]>=3.3.0",  # JWT/OAuth handling
-  "python-multipart>=0.0.6",  # OAuth form data
-  "boto3>=1.34.0",  # AWS SDK for S3 index download
+  "python-multipart>=0.0.34",  # OAuth form data
+  "boto3>=1.44.19",  # AWS SDK for S3 index download
 ]
 llm-openai = [
-  "llama-index-llms-openai>=0.6.4",  # OpenAI LLM provider
+  "llama-index-llms-openai>=0.9.1",  # OpenAI LLM provider
 ]
 llm-bedrock = [
-  "llama-index-llms-bedrock>=0.1.0",  # AWS Bedrock LLM provider
-  "boto3>=1.34.0",  # AWS SDK
+  "llama-index-llms-bedrock>=0.7.0",  # AWS Bedrock LLM provider
+  "boto3>=1.44.19",  # AWS SDK
 ]
 
 [build-system]

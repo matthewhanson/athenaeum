@@ -3,16 +3,16 @@
 # Note: Lambda Web Adapter is provided as a Lambda Layer, not a pip dependency.
 
 # Core dependencies for MCP server
-fastapi>=0.108.0
-pydantic>=2.5.0
-uvicorn>=0.27.0
+fastapi>=0.165.1
+pydantic>=2.14.4
+uvicorn>=0.55.0
 
 # LlamaIndex and RAG
-llama-index-core>=0.10.0
-llama-index-embeddings-huggingface>=0.1.0
-llama-index-vector-stores-faiss>=0.1.0
-llama-index-llms-openai>=0.6.4
-faiss-cpu>=1.7.4
+llama-index-core>=0.14.26
+llama-index-embeddings-huggingface>=0.9.0
+llama-index-vector-stores-faiss>=0.8.0
+llama-index-llms-openai>=0.9.1
+faiss-cpu>=1.16.1
 # NOTE: torch will be installed via CDK with CPU-only flag to avoid 7GB CUDA libraries
 # transformers will be installed separately with --no-deps
 # torch>=2.0.0
@@ -20,7 +20,7 @@ faiss-cpu>=1.7.4
 
 # OAuth/JWT
 python-jose[cryptography]>=3.3.0
-requests>=2.31.0
+requests>=2.34.2
 
 # AWS
-boto3>=1.28.0
+boto3>=1.44.19
