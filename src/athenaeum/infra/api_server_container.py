@@ -87,6 +87,8 @@ class APIServerContainerConstruct(Construct):
         cors_allow_origins: list[str] | None = None,
         custom_domain_name: str | None = None,
         certificate_arn: str | None = None,
+        streaming: bool = False,
+        throttle: tuple[float, int] | None = None,
         **kwargs,
     ) -> None:
         """
@@ -106,6 +108,9 @@ class APIServerContainerConstruct(Construct):
             cors_allow_origins: CORS allowed origins (default: ["*"])
             custom_domain_name: Optional custom domain name for API Gateway (e.g., "api.example.com")
             certificate_arn: ACM certificate ARN for custom domain (required if custom_domain_name is provided)
+            streaming: Stream responses through API Gateway (Lambda response streaming, Lambda Web
+                Adapter in response_stream mode); also lifts API Gateway's 29-second limit
+            throttle: (requests per second, burst) for the whole API stage
         """
         if cors_allow_origins is None:
             cors_allow_origins = ["*"]
@@ -182,8 +187,9 @@ class APIServerContainerConstruct(Construct):
         # Prepare environment variables
         env_vars = {
             "PORT": "8080",
-            # For API Gateway REST API, use buffered mode (default)
-            # response_stream mode is only for Lambda Function URLs
+            # Buffered unless streaming: API Gateway then invokes the function with response
+            # streaming, which the adapter must answer in response_stream mode.
+            "AWS_LWA_INVOKE_MODE": "response_stream" if streaming else "buffered",
             # Strip /prod prefix from API Gateway requests
             "AWS_LWA_REMOVE_BASE_PATH": "/prod",
         }
@@ -220,8 +226,16 @@ class APIServerContainerConstruct(Construct):
             "Api",
             handler=self.function,
             proxy=True,
+            integration_options=apigateway.LambdaIntegrationOptions(
+                response_transfer_mode=apigateway.ResponseTransferMode.STREAM,
+                timeout=timeout,  # streamed responses may run past 29 seconds
+            )
+            if streaming
+            else None,
             deploy_options=apigateway.StageOptions(
                 stage_name="prod",  # Standard stage name (custom domain maps to root path)
+                throttling_rate_limit=throttle[0] if throttle else None,
+                throttling_burst_limit=throttle[1] if throttle else None,
             ),
             default_cors_preflight_options=apigateway.CorsOptions(
                 allow_origins=cors_allow_origins,
