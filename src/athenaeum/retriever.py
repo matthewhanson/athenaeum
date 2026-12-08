@@ -10,6 +10,7 @@ from typing import Any
 
 from llama_index.core import StorageContext, load_index_from_storage
 from llama_index.core.retrievers import QueryFusionRetriever
+from llama_index.core.retrievers.fusion_retriever import FUSION_MODES
 from llama_index.retrievers.bm25 import BM25Retriever
 from llama_index.vector_stores.faiss import FaissVectorStore
 
@@ -67,13 +68,13 @@ def query_index(
         Dict with 'answer' and 'sources' keys
     """
     from llama_index.core.prompts import PromptTemplate
-    
+
     setup_settings(embed_model=embed_model, llm_provider=llm_provider, llm_model=llm_model)
     storage_context = _load_index_storage(index_dir)
     index = load_index_from_storage(storage_context)
 
     # Create query engine with optional system prompt
-    query_engine_kwargs = {"similarity_top_k": top_k}
+    query_engine_kwargs: dict[str, Any] = {"similarity_top_k": top_k}
     if system_prompt:
         # Create a custom template that includes the system prompt
         qa_template = PromptTemplate(
@@ -88,7 +89,7 @@ def query_index(
             "Answer: "
         )
         query_engine_kwargs["text_qa_template"] = qa_template
-    
+
     qe = index.as_query_engine(**query_engine_kwargs)
     resp = qe.query(question)
 
@@ -132,8 +133,8 @@ def retrieve_context(
     Returns:
         List of dicts with 'content' and 'metadata' keys
     """
-    from llama_index.core.vector_stores import MetadataFilters, MetadataFilter, FilterOperator
-    
+    from llama_index.core.vector_stores import FilterOperator, MetadataFilter, MetadataFilters
+
     setup_settings(embed_model=embed_model)
     storage_context = _load_index_storage(index_dir)
     index = load_index_from_storage(storage_context)
@@ -141,24 +142,28 @@ def retrieve_context(
     # Build metadata filters if provided
     filters = None
     if metadata_filters:
-        filter_list = []
+        filter_list: list[MetadataFilter | MetadataFilters] = []
         for key, condition in metadata_filters.items():
             if isinstance(condition, dict):
                 if "contains" in condition:
                     # For list fields like entities, tags, sections
                     filter_list.append(
-                        MetadataFilter(key=key, value=condition["contains"], operator=FilterOperator.CONTAINS)
+                        MetadataFilter(
+                            key=key, value=condition["contains"], operator=FilterOperator.CONTAINS
+                        )
                     )
                 elif "equals" in condition:
                     filter_list.append(
-                        MetadataFilter(key=key, value=condition["equals"], operator=FilterOperator.EQ)
+                        MetadataFilter(
+                            key=key, value=condition["equals"], operator=FilterOperator.EQ
+                        )
                     )
             else:
                 # Direct value - assume equality
                 filter_list.append(
                     MetadataFilter(key=key, value=condition, operator=FilterOperator.EQ)
                 )
-        
+
         if filter_list:
             filters = MetadataFilters(filters=filter_list)
 
@@ -186,7 +191,7 @@ def retrieve_context_hybrid(
     question: str,
     embed_model: str = "sentence-transformers/all-MiniLM-L6-v2",
     top_k: int = 20,
-    vector_weight: float = 0.5,
+    vector_weight: float = 0.5,  # noqa: ARG001 - reserved; RRF ignores weights
 ) -> list[dict[str, Any]]:
     """
     Retrieve context chunks using hybrid search (vector + BM25 keyword search).
@@ -227,7 +232,7 @@ def retrieve_context_hybrid(
         # - High BM25 score for exact "Twelve Adherents" text match
         # - Semantic score for related concepts (members, council, etc.)
         # - Fusion ranking combines both signals
-        
+
         results = retrieve_context_hybrid(
             index_dir=Path("index"),
             question="List the Twelve Adherents",
@@ -240,7 +245,7 @@ def retrieve_context_hybrid(
 
     # Create vector retriever (semantic search)
     vector_retriever = index.as_retriever(similarity_top_k=top_k)
-    
+
     # Create BM25 retriever (keyword search)
     # BM25Retriever needs access to all documents from the docstore
     bm25_retriever = BM25Retriever.from_defaults(
@@ -254,7 +259,7 @@ def retrieve_context_hybrid(
         retrievers=[vector_retriever, bm25_retriever],
         similarity_top_k=top_k,  # Final number of results after fusion
         num_queries=1,  # Don't generate query variations, use query as-is
-        mode="reciprocal_rerank",  # Use RRF algorithm
+        mode=FUSION_MODES.RECIPROCAL_RANK,  # Use RRF algorithm
         use_async=False,  # Synchronous execution
     )
 
@@ -286,26 +291,26 @@ def retrieve_timeline(
 ) -> list[dict[str, Any]]:
     """
     Retrieve timeline entries within a year range.
-    
+
     This performs numerical filtering on timeline entries by extracting years
     from breadcrumb annotations like "[Third Era Timeline > Year 6050]".
-    
+
     Unlike semantic search, this finds all entries where the year number falls
     within the specified range, making it ideal for queries like:
     - "What happened between 6000 and 6500?"
     - "Events after year 6000"
     - "Timeline before year 1000"
-    
+
     Args:
         index_dir: Path to the index directory
         start_year: Starting year (inclusive), None means no lower bound
         end_year: Ending year (inclusive), None means no upper bound
         embed_model: HuggingFace embedding model (must match indexing model)
         top_k: Maximum number of results to return (after filtering)
-        
+
     Returns:
         List of dicts with 'content', 'metadata', and 'year' keys, sorted by year
-        
+
     Example:
         # Find events between years 6000-6500
         results = retrieve_timeline(
@@ -318,52 +323,53 @@ def retrieve_timeline(
     setup_settings(embed_model=embed_model)
     storage_context = _load_index_storage(index_dir)
     index = load_index_from_storage(storage_context)
-    
+
     # Get all nodes from the docstore
     all_nodes = list(index.docstore.docs.values())
-    
+
     # Pattern to extract year from breadcrumb:
     # Matches: [... > Year 6050], [... > Date 6050-3-14], [... > Years 4950 – 6825]
     # Also matches plain numbers in breadcrumbs: [... > 4131], [Timeline > Second Era > 4131]
     year_pattern = re.compile(
-        r'\[.*?(?:(?:Year|Date|Years|circa Year)\s+)?(\d+)(?:\s*[–—-]\s*(\d+))?\]',
-        re.IGNORECASE
+        r"\[.*?(?:(?:Year|Date|Years|circa Year)\s+)?(\d+)(?:\s*[–—-]\s*(\d+))?\]", re.IGNORECASE
     )
-    
-    matching_entries = []
+
+    matching_entries: list[dict[str, Any]] = []
     for node in all_nodes:
         text = node.get_content()
-        
+
         # Look for year in breadcrumb
         match = year_pattern.search(text)
         if match:
             year_start = int(match.group(1))
             year_end = int(match.group(2)) if match.group(2) else year_start
-            
+
             # Check if the entry's year range overlaps with the query range
             # Entry range: [year_start, year_end]
             # Query range: [start_year, end_year]
-            
+
             # Skip if entry is entirely before query range
             if end_year is not None and year_start > end_year:
                 continue
-            # Skip if entry is entirely after query range  
+            # Skip if entry is entirely after query range
             if start_year is not None and year_end < start_year:
                 continue
-            
+
             # This entry overlaps with the query range
-            matching_entries.append({
-                "content": text,
-                "metadata": {
-                    "path": (node.metadata or {}).get("source_path", "unknown"),
-                    "year": year_start,  # Use start year for sorting
-                    "year_end": year_end if year_end != year_start else None,
-                },
-                "year": year_start,
-            })
-    
+            matching_entries.append(
+                {
+                    "content": text,
+                    "metadata": {
+                        "path": (node.metadata or {}).get("source_path", "unknown"),
+                        "year": year_start,  # Use start year for sorting
+                        "year_end": year_end if year_end != year_start else None,
+                    },
+                    "year": year_start,
+                }
+            )
+
     # Sort by year (ascending)
     matching_entries.sort(key=lambda x: x["year"])
-    
+
     # Limit results
     return matching_entries[:top_k]

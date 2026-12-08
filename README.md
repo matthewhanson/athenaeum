@@ -280,15 +280,17 @@ from aws_cdk import Stack, CfnOutput, Duration
 from athenaeum.infra import APIServerContainerConstruct
 import os
 
+
 class MyStack(Stack):
     def __init__(self, scope, construct_id, **kwargs):
         super().__init__(scope, construct_id, **kwargs)
 
         server = APIServerContainerConstruct(
-            self, "Server",
-            dockerfile_path="./Dockerfile",      # Your Dockerfile
-            docker_build_context=".",             # Build from current dir
-            index_path=None,                      # Index baked into image
+            self,
+            "Server",
+            dockerfile_path="./Dockerfile",  # Your Dockerfile
+            docker_build_context=".",  # Build from current dir
+            index_path=None,  # Index baked into image
             environment={
                 "OPENAI_API_KEY": os.environ["OPENAI_API_KEY"],
             },

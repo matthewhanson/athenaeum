@@ -43,7 +43,9 @@ def test_query_index(mock_load, mock_context, mock_faiss, mock_setup, mock_index
     mock_faiss.assert_called_once()
     mock_context.assert_called_once()
     mock_load.assert_called_once()
-    mock_load.return_value.as_query_engine.assert_called_once_with(similarity_top_k=5)
+    mock_load.return_value.as_query_engine.assert_called_once_with(
+        similarity_top_k=20
+    )  # default top_k
     mock_query_engine.query.assert_called_once_with("test question")
 
     # Verify result structure
@@ -84,7 +86,7 @@ def test_retrieve_context(mock_load, mock_context, mock_faiss, mock_setup, mock_
     mock_faiss.assert_called_once()
     mock_context.assert_called_once()
     mock_load.assert_called_once()
-    mock_load.return_value.as_retriever.assert_called_once_with(similarity_top_k=2)
+    mock_load.return_value.as_retriever.assert_called_once_with(similarity_top_k=2, filters=None)
     mock_retriever.retrieve.assert_called_once_with("test question")
 
     # Verify result structure

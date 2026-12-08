@@ -74,16 +74,13 @@ server = MCPServerContainerConstruct(
     self,
     "Server",
     index_path=str(index_path) if index_path.exists() else None,
-
     environment={
         "OPENAI_API_KEY": os.environ.get("OPENAI_API_KEY", ""),
     },
-
     # Adjust resources as needed
     memory_size=2048,  # 1024-10240 MB
     ephemeral_storage_size=512,  # /tmp storage
     timeout=Duration.minutes(5),  # 1s-15min
-
     log_retention=logs.RetentionDays.ONE_WEEK,
     cors_allow_origins=["*"],  # Restrict in production!
 )

@@ -5,6 +5,7 @@ Tests for the indexer module.
 from unittest.mock import MagicMock, patch
 
 import pytest
+from llama_index.core import Document
 
 from athenaeum.indexer import build_index
 
@@ -42,7 +43,7 @@ def test_build_index(
 ):
     # Setup mocks
     mock_validate.return_value = [tmp_path]
-    mock_reader.return_value.load_data.return_value = ["doc1", "doc2"]
+    mock_reader.return_value.load_data.return_value = [Document(text="doc1"), Document(text="doc2")]
     mock_vector_index.return_value = mock_index
     mock_stats.return_value = {"documents_ingested": 2}
 
@@ -53,10 +54,14 @@ def test_build_index(
     mock_validate.assert_called_once_with([tmp_path])
     mock_setup.assert_called_once()
     mock_reader.assert_called_once()
-    mock_storage.assert_called_once_with(tmp_path)
+    mock_storage.assert_called_once_with(tmp_path, "sentence-transformers/all-MiniLM-L6-v2")
     mock_vector_index.assert_called_once()
     mock_persist.assert_called_once()
-    mock_stats.assert_called_once_with(["doc1", "doc2"], mock_index)
+    # Stats are computed on the enriched documents (frontmatter and breadcrumbs added)
+    mock_stats.assert_called_once()
+    docs, index = mock_stats.call_args.args
+    assert [d.text.strip() for d in docs] == ["doc1", "doc2"]
+    assert index is mock_index
 
     # Check result
     assert result is not None

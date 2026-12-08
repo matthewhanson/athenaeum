@@ -2,7 +2,7 @@
 Tests for the API server module.
 """
 
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 from fastapi.testclient import TestClient
@@ -66,16 +66,19 @@ def test_search_endpoint(mock_retrieve, mock_dir, client, mock_index_dir):
 
 
 @patch("athenaeum.api_server.get_index_dir")
-@patch("athenaeum.api_server.query_index")
-def test_chat_endpoint(mock_query, mock_dir, client, mock_index_dir):
-    # Setup mock
+@patch("openai.OpenAI")
+def test_chat_endpoint(mock_openai, mock_dir, client, mock_index_dir, monkeypatch):
+    # /chat runs an OpenAI tool-calling loop; a reply without tool calls ends it at once.
+    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+    monkeypatch.setenv("CHAT_SYSTEM_PROMPT_DIR", str(mock_index_dir))  # no classification prompt
     mock_dir.return_value = mock_index_dir
-    mock_query.return_value = {
-        "answer": "test answer",
-        "sources": [{"path": "doc1.txt", "score": 0.9}],
-    }
+    reply = MagicMock()
+    reply.choices = [MagicMock(finish_reason="stop")]
+    reply.choices[0].message.tool_calls = None
+    reply.choices[0].message.content = "test answer"
+    reply.usage.prompt_tokens, reply.usage.completion_tokens, reply.usage.total_tokens = 10, 5, 15
+    mock_openai.return_value.chat.completions.create.return_value = reply
 
-    # Test endpoint
     response = client.post(
         "/chat",
         json={"messages": [{"role": "user", "content": "test question"}], "model": "test-model"},
@@ -83,17 +86,17 @@ def test_chat_endpoint(mock_query, mock_dir, client, mock_index_dir):
     assert response.status_code == 200
     result = response.json()
 
-    # Verify structure
     assert result["object"] == "chat.completion"
     assert result["model"] == "test-model"
     assert len(result["choices"]) == 1
     assert result["choices"][0]["message"]["role"] == "assistant"
     assert result["choices"][0]["message"]["content"] == "test answer"
+    assert result["tool_calls_made"] == 0
 
 
 @patch("athenaeum.api_server.get_index_dir")
 @patch("athenaeum.api_server.retrieve_context")
-def test_search_endpoint(mock_retrieve, mock_dir, client, mock_index_dir):
+def test_search_endpoint_long_content(mock_retrieve, mock_dir, client, mock_index_dir):
     # Setup mock
     mock_dir.return_value = mock_index_dir
     mock_retrieve.return_value = [

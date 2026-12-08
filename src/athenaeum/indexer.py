@@ -7,15 +7,14 @@ from __future__ import annotations
 
 import contextlib
 import re
-import yaml
 from fnmatch import fnmatch
 from pathlib import Path
 from typing import Any
 
 import faiss
+import yaml
 from llama_index.core import SimpleDirectoryReader, StorageContext, VectorStoreIndex
-from llama_index.core.node_parser import MarkdownNodeParser
-from llama_index.core.schema import Document, TextNode
+from llama_index.core.schema import Document
 from llama_index.vector_stores.faiss import FaissVectorStore
 
 from athenaeum.utils import setup_settings
@@ -28,23 +27,23 @@ from athenaeum.utils import setup_settings
 def _extract_yaml_frontmatter(content: str) -> tuple[dict[str, Any], str]:
     """
     Extract YAML frontmatter from markdown content.
-    
+
     Returns:
         Tuple of (metadata_dict, content_without_frontmatter)
     """
     # Check for YAML frontmatter (--- at start, --- at end)
-    if not content.startswith('---\n'):
+    if not content.startswith("---\n"):
         return {}, content
-    
+
     # Find the closing ---
-    end_match = re.search(r'\n---\n', content[4:])
+    end_match = re.search(r"\n---\n", content[4:])
     if not end_match:
         return {}, content
-    
+
     # Extract and parse YAML
-    yaml_content = content[4:4 + end_match.start()]
-    remaining_content = content[4 + end_match.end():]
-    
+    yaml_content = content[4 : 4 + end_match.start()]
+    remaining_content = content[4 + end_match.end() :]
+
     try:
         metadata = yaml.safe_load(yaml_content) or {}
         return metadata, remaining_content
@@ -55,12 +54,12 @@ def _extract_yaml_frontmatter(content: str) -> tuple[dict[str, Any], str]:
 def _extract_section_headers(content: str) -> list[str]:
     """
     Extract all markdown headers from content.
-    
+
     Returns list of header texts (without # symbols).
     """
     headers = []
-    for line in content.split('\n'):
-        match = re.match(r'^(#{1,6})\s+(.+)$', line)
+    for line in content.split("\n"):
+        match = re.match(r"^(#{1,6})\s+(.+)$", line)
         if match:
             headers.append(match.group(2).strip())
     return headers
@@ -69,72 +68,75 @@ def _extract_section_headers(content: str) -> list[str]:
 def _extract_entity_names(content: str) -> list[str]:
     """
     Extract likely entity names (proper nouns) from content.
-    
+
     Uses heuristics:
     - Words in Title Case within text (not headers)
     - Names in parentheses like "Dænkú (Schrek)"
     - Capitalized sequences of 2+ words
-    
+
     Returns deduplicated list of entity names.
     """
     entities = set()
-    
+
     # Extract from markdown links: [Name](...)
-    link_pattern = r'\[([^\]]+)\]\([^\)]+\)'
+    link_pattern = r"\[([^\]]+)\]\([^\)]+\)"
     for match in re.finditer(link_pattern, content):
         text = match.group(1)
         if text and text[0].isupper():
             entities.add(text)
-    
+
     # Extract names in parentheses: "Dænkú (Schrek)" or "(The Hand)"
-    paren_pattern = r'\(([A-Z][^\)]{1,30})\)'
+    paren_pattern = r"\(([A-Z][^\)]{1,30})\)"
     for match in re.finditer(paren_pattern, content):
         name = match.group(1)
         # Skip common non-name patterns
-        if not any(skip in name.lower() for skip in ['the ', 'a ', 'an ', 'see ', 'e.g.']):
+        if not any(skip in name.lower() for skip in ["the ", "a ", "an ", "see ", "e.g."]):
             entities.add(name)
-    
+
     # Extract capitalized multi-word phrases (likely proper nouns)
     # Match 2-4 consecutive Title Case words
-    title_pattern = r'\b([A-ZÆØÅÀÁÂÃÄÅÈÉÊËÌÍÎÏÒÓÔÕÖÙÚÛÜ][a-zæøåàáâãäåèéêëìíîïòóôõöùúûü]+(?:\s+[A-ZÆØÅÀÁÂÃÄÅÈÉÊËÌÍÎÏÒÓÔÕÖÙÚÛÜ][a-zæøåàáâãäåèéêëìíîïòóôõöùúûü]+){1,3})\b'
+    title_pattern = r"\b([A-ZÆØÅÀÁÂÃÄÅÈÉÊËÌÍÎÏÒÓÔÕÖÙÚÛÜ][a-zæøåàáâãäåèéêëìíîïòóôõöùúûü]+(?:\s+[A-ZÆØÅÀÁÂÃÄÅÈÉÊËÌÍÎÏÒÓÔÕÖÙÚÛÜ][a-zæøåàáâãäåèéêëìíîïòóôõöùúûü]+){1,3})\b"
     for match in re.finditer(title_pattern, content):
         name = match.group(1)
         # Filter out common non-names
-        if len(name) > 3 and not any(skip in name for skip in ['The ', 'This ', 'That ', 'These ', 'Those ', 'When ', 'Where ', 'Which ']):
+        if len(name) > 3 and not any(
+            skip in name
+            for skip in ["The ", "This ", "That ", "These ", "Those ", "When ", "Where ", "Which "]
+        ):
             entities.add(name)
-    
+
     # Extract bold names: **Name**
-    bold_pattern = r'\*\*([A-Z][^\*]{2,30})\*\*'
+    bold_pattern = r"\*\*([A-Z][^\*]{2,30})\*\*"
     for match in re.finditer(bold_pattern, content):
         name = match.group(1).strip()
-        if name and not name.endswith(':'):  # Skip labels like "Note:"
+        if name and not name.endswith(":"):  # Skip labels like "Note:"
             entities.add(name)
-    
-    return sorted(list(entities))
+
+    return sorted(entities)
 
 
 def _extract_tags_from_metadata(metadata: dict[str, Any]) -> list[str]:
     """
     Extract tags from metadata dictionary.
-    
+
     Looks for 'tags', 'categories', or 'keywords' fields.
     """
-    tags = []
-    for key in ['tags', 'categories', 'keywords']:
+    tags: list[str] = []
+    for key in ["tags", "categories", "keywords"]:
         if key in metadata:
             value = metadata[key]
             if isinstance(value, list):
                 tags.extend(str(v) for v in value)
             elif isinstance(value, str):
                 # Handle comma-separated or space-separated
-                tags.extend(re.split(r'[,\s]+', value))
+                tags.extend(re.split(r"[,\s]+", value))
     return [t.strip() for t in tags if t.strip()]
 
 
 def _enrich_document_metadata(doc: Document) -> Document:
     """
     Enrich document with extracted metadata for filtering.
-    
+
     Extracts:
     - YAML frontmatter tags/categories
     - Section headers
@@ -142,26 +144,26 @@ def _enrich_document_metadata(doc: Document) -> Document:
     - Source file path components
     """
     content = doc.text
-    
+
     # Extract YAML frontmatter
     frontmatter, content_without_fm = _extract_yaml_frontmatter(content)
-    
+
     # Build enriched metadata
     enriched_metadata = {
         **doc.metadata,  # Keep existing metadata (like source_path)
         "tags": _extract_tags_from_metadata(frontmatter),
         "sections": _extract_section_headers(content),
         "entities": _extract_entity_names(content),
-        "title": frontmatter.get('title', ''),
+        "title": frontmatter.get("title", ""),
     }
-    
+
     # Extract path components for filtering
-    source_path = doc.metadata.get('source_path', '')
+    source_path = doc.metadata.get("source_path", "")
     if source_path:
         path = Path(source_path)
         enriched_metadata["filename"] = path.stem
         enriched_metadata["path_parts"] = path.parts
-    
+
     # File-level lists (every entity and heading in the file) are for metadata filters only.
     # Embedded with each chunk they would fill the embedding model's input (MiniLM reads
     # 256 tokens) and push out the chunk's own text, so keep them out of embeddings and prompts.
@@ -182,41 +184,41 @@ def _enrich_document_metadata(doc: Document) -> Document:
 def _looks_like_year_or_date(text: str) -> tuple[bool, str]:
     """
     Detect if a heading looks like a year/date and enhance it with temporal keywords.
-    
+
     Handles various timeline formats:
     - "6050" -> (True, "Year 6050")
     - "6050-3-14" -> (True, "Date 6050-3-14")
     - "c. 1300" -> (True, "circa Year 1300")
     - "1066 – 1087" -> (True, "Years 1066 – 1087")
     - "Installation" -> (False, "Installation")
-    
+
     This helps semantic search by adding natural language temporal keywords
     that match queries like "what happened in year 6050" or "events in 1066".
     """
     text = text.strip()
-    
+
     # Check for range: "1066 – 1087" or "1-1000"
-    if '–' in text or '—' in text:
+    if "–" in text or "—" in text:
         # Likely a year range
         return (True, f"Years {text}")
-    
+
     # Check for "c." prefix (circa)
-    if text.startswith('c.'):
+    if text.startswith("c."):
         return (True, f"circa Year {text[2:].strip()}")
-    
+
     # Check if it's purely numeric or date-like (year, year-month, year-month-day)
     # Strip leading/trailing non-digits
-    clean = text.strip('.,;:!? ')
-    
+    clean = text.strip(".,;:!? ")
+
     # Pattern: digits with optional dashes (6050, 6050-3, 6050-3-14)
-    if re.match(r'^\d+(-\d+)*$', clean):
+    if re.match(r"^\d+(-\d+)*$", clean):
         # Has dashes - likely a date
-        if '-' in clean:
+        if "-" in clean:
             return (True, f"Date {clean}")
         else:
             # Just a number - likely a year
             return (True, f"Year {clean}")
-    
+
     # Not a temporal heading
     return (False, text)
 
@@ -224,66 +226,66 @@ def _looks_like_year_or_date(text: str) -> tuple[bool, str]:
 def _inject_breadcrumbs(documents: list[Document]) -> list[Document]:
     """
     Inject heading breadcrumbs into document text to preserve hierarchy.
-    
+
     This solves the known LlamaIndex MarkdownNodeParser limitation where
     parent heading context is lost during chunking. By prepending breadcrumbs
     to the content, we ensure each chunk knows its hierarchical context.
-    
+
     This is critical for hierarchical documents where the same heading text
     might appear under different parents (e.g., "Installation" under both
     "Windows" and "Linux" sections, or year "1066" under different era sections).
-    
+
     Example transformation:
         Original markdown:
             # User Guide
             ## Installation
             ### Windows
             Follow these steps...
-            
+
         After breadcrumb injection:
             # User Guide
             ## Installation
             [User Guide > Installation]
-            
+
             ### Windows
             [User Guide > Installation > Windows]
-            
+
             Follow these steps...
-            
+
     The breadcrumb is embedded in the chunk text, improving both semantic
     search accuracy and LLM context understanding.
     """
     processed_docs = []
-    
+
     for doc in documents:
         content = doc.text
-        lines = content.split('\n')
+        lines = content.split("\n")
         new_lines = []
-        
+
         # Track heading hierarchy as we parse
-        hierarchy_stack = []  # List of (level, heading_text) tuples
-        
+        hierarchy_stack: list[tuple[int, str]] = []  # (level, heading_text)
+
         for line in lines:
             # Check if this line is a heading
-            heading_match = re.match(r'^(#{1,6})\s+(.+)$', line)
-            
+            heading_match = re.match(r"^(#{1,6})\s+(.+)$", line)
+
             if heading_match:
                 level = len(heading_match.group(1))
                 heading_text = heading_match.group(2).strip()
-                
+
                 # Enhance temporal headings with natural language keywords
                 is_temporal, enhanced_text = _looks_like_year_or_date(heading_text)
-                
+
                 # Pop headings at same or deeper level
                 while hierarchy_stack and hierarchy_stack[-1][0] >= level:
                     hierarchy_stack.pop()
-                
+
                 # Store the enhanced text in hierarchy for better breadcrumbs
                 hierarchy_stack.append((level, enhanced_text))
-                
+
                 # Keep the original heading
                 new_lines.append(line)
-                
+
                 # Add breadcrumb on next line if we have hierarchy
                 if len(hierarchy_stack) > 1:
                     # Build breadcrumb from all levels
@@ -298,7 +300,7 @@ def _inject_breadcrumbs(documents: list[Document]) -> list[Document]:
             else:
                 # Regular content line
                 new_lines.append(line)
-        
+
         # Create new document with breadcrumb-injected content
         new_doc = Document(
             text="\n".join(new_lines),
@@ -307,7 +309,7 @@ def _inject_breadcrumbs(documents: list[Document]) -> list[Document]:
             excluded_llm_metadata_keys=doc.excluded_llm_metadata_keys,
         )
         processed_docs.append(new_doc)
-    
+
     return processed_docs
 
 
@@ -470,7 +472,7 @@ def build_index(
     documents = _inject_breadcrumbs(documents)
 
     storage = _create_faiss_storage(index_dir, embed_model)
-    
+
     index = VectorStoreIndex.from_documents(
         documents,
         storage_context=storage,
@@ -478,6 +480,5 @@ def build_index(
         store_nodes=True,
     )
     _persist_index(storage, index_dir)
-
 
     return _generate_stats(documents, index) if return_stats else None

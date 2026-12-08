@@ -110,7 +110,8 @@ from aws_cdk import Stack, CfnOutput, Duration
 from athenaeum.infra import MCPServerContainerConstruct
 
 server = MCPServerContainerConstruct(
-    stack, "Server",
+    stack,
+    "Server",
     dockerfile_path="./Dockerfile",
     docker_build_context=".",
     index_path=None,  # Index baked into Docker image
@@ -206,7 +207,8 @@ ENTRYPOINT ["/var/task/run.sh"]
 
 ```python
 server = MCPServerContainerConstruct(
-    stack, "Server",
+    stack,
+    "Server",
     memory_size=4096,  # 4GB for larger models
     timeout=Duration.minutes(10),
 )
