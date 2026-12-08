@@ -128,6 +128,7 @@ Search for relevant context chunks. Returns raw vector search results without an
 ```
 
 **Parameters:**
+
 - `query` (string, required): Search query
 - `limit` (integer, optional): Number of results (default: 5)
 
@@ -185,6 +186,7 @@ Interactive chat endpoint with autonomous tool calling. The LLM can search multi
 ```
 
 **Parameters:**
+
 - `messages` (array, required): Chat history with role and content
 - `model` (string, optional): OpenAI model (default: "gpt-4o-mini")
 - `temperature` (float, optional): Sampling temperature (default: 0.7)
@@ -231,6 +233,7 @@ Interactive chat endpoint with autonomous tool calling. The LLM can search multi
 ```
 
 **Response Fields:**
+
 - `tool_calls_made` (integer): Number of searches performed
 - `tool_calls` (array): Details of each tool call made
 - `classification` (string): Classification level if enabled (PUBLIC/GUARDED/FORBIDDEN/null)
@@ -248,6 +251,7 @@ Search the indexed documents for relevant information.
 **When LLM uses it:** When it needs specific information to answer your question.
 
 **Parameters:**
+
 - `query` (string): Search query
 - `limit` (integer): Max results (default: 5)
 
@@ -262,11 +266,13 @@ Search timeline entries within a specific year range.
 **When LLM uses it:** For questions about date ranges, historical periods, or time-based queries.
 
 **Parameters:**
+
 - `start_year` (integer, optional): Starting year (inclusive). Omit for "before year X" queries.
 - `end_year` (integer, optional): Ending year (inclusive). Omit for "after year X" queries.
 - `limit` (integer, optional): Max results (default: 10)
 
 **Features:**
+
 - Numerical year filtering (not semantic search)
 - Chronological sorting
 - Open-ended ranges supported
@@ -340,12 +346,14 @@ ENV CHAT_SYSTEM_PROMPT_DIR=/var/task
 ```
 
 **Persona Resolution Order:**
+
 1. Request `persona` parameter → loads `{persona}_system_prompt.md`
 2. `CHAT_SYSTEM_PROMPT_FILE` env var → deployment default
 3. `CHAT_SYSTEM_PROMPT` env var → direct prompt text
 4. Base athenaeum prompt → minimal fallback
 
 **Benefits:**
+
 - Switch AI behavior at request time
 - Support multiple use cases with one deployment
 - No redeployment needed to add personas
@@ -447,6 +455,7 @@ export OPENAI_MODEL="gpt-4o-mini"           # Override default model
 ```
 
 **Lambda Defaults:**
+
 - `INDEX_DIR` defaults to `/var/task/index` (baked into container)
 - `CHAT_SYSTEM_PROMPT_DIR` defaults to `/var/task`
 
@@ -532,6 +541,7 @@ All endpoints return standard HTTP status codes:
 ```
 
 Common errors:
+
 - Missing `OPENAI_API_KEY` environment variable
 - Index directory not found
 - Invalid persona name
