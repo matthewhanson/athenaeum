@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.12"
 
 [[package]]
@@ -182,6 +182,7 @@ dependencies = [
     { name = "llama-index-core" },
     { name = "llama-index-embeddings-huggingface" },
     { name = "llama-index-vector-stores-faiss" },
+    { name = "openai" },
     { name = "pydantic" },
     { name = "torch" },
     { name = "transformers" },
@@ -231,12 +232,13 @@ requires-dist = [
     { name = "llama-index-llms-openai", marker = "extra == 'llm-openai'", specifier = ">=0.6.4" },
     { name = "llama-index-vector-stores-faiss", specifier = ">=0.1.0" },
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.11" },
+    { name = "openai", specifier = ">=1.0.0" },
     { name = "pre-commit", marker = "extra == 'dev'", specifier = ">=3.5" },
     { name = "pydantic", specifier = ">=2.5.0" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.0" },
     { name = "pytest-asyncio", marker = "extra == 'dev'", specifier = ">=0.23.0" },
     { name = "pytest-cov", marker = "extra == 'dev'", specifier = ">=5.0" },
-    { name = "python-jose", extras = ["cryptography"], marker = "extra == 'deploy'", specifier = ">=3.3.0" },
+    { name = "python-jose", extras = ["cryptography"], marker = "extra == 'deploy'", specifier = ">=3.5.0" },
     { name = "python-multipart", marker = "extra == 'deploy'", specifier = ">=0.0.6" },
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.6" },
     { name = "torch", specifier = ">=2.0.0" },
