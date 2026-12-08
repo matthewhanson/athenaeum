@@ -37,7 +37,7 @@ dependencies = [
   "fastapi>=0.108.0", # API framework
   "uvicorn>=0.27.0", # ASGI server for FastAPI
   "pydantic>=2.5.0", # Data validation
-  "torch>=2.0.0", # PyTorch (required by sentence-transformers)
+  "torch>=2.13.0", # PyTorch (required by sentence-transformers)
   "transformers>=4.36", # Transformers (required by sentence-transformers)
   "openai>=1.0.0", # OpenAI API for chat/tool calling
 ]
