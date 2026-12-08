@@ -251,6 +251,17 @@ class APIServerContainerConstruct(Construct):
             else None,
         )
 
+        # CDK names the API deployment from its methods, and some changes (dropping the preflight
+        # methods, a new streaming mode) leave the name as it was, so the stage keeps serving the
+        # old deployment. Naming it from these settings too makes any change publish a new one.
+        self.api.latest_deployment.add_to_logical_id(
+            {
+                "streaming": streaming,
+                "gateway_cors": gateway_cors,
+                "cors_allow_origins": sorted(cors_allow_origins),
+            }
+        )
+
         # Create Lambda Function URL for SSE endpoint (supports streaming)
         # Function URLs don't have the 30-second timeout limitation of API Gateway
         self.function_url = self.function.add_function_url(
