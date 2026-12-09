@@ -263,18 +263,6 @@ class APIServerContainerConstruct(Construct):
             }
         )
 
-        # Create Lambda Function URL for SSE endpoint (supports streaming)
-        # Function URLs don't have the 30-second timeout limitation of API Gateway
-        self.function_url = self.function.add_function_url(
-            auth_type=lambda_.FunctionUrlAuthType.NONE,
-            cors=lambda_.FunctionUrlCorsOptions(
-                allowed_origins=cors_allow_origins,
-                allowed_methods=[lambda_.HttpMethod.ALL],
-                allowed_headers=["*"],
-            ),
-            invoke_mode=lambda_.InvokeMode.RESPONSE_STREAM,  # Enable streaming for SSE
-        )
-
         # Set up custom domain if provided
         if custom_domain_name:
             if not certificate_arn:
@@ -314,9 +302,6 @@ class APIServerContainerConstruct(Construct):
             self.custom_domain_name = None
             self.regional_domain_name = None
             self.api_url = self.api.url
-
-        # Store Function URL for SSE endpoint
-        self.sse_url = self.function_url.url
 
         # Outputs
         self.function_name = self.function.function_name
