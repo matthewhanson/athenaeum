@@ -24,6 +24,15 @@ Environment:
   ATHENAEUM_STATE_KEY, or ATHENAEUM_STATE_KEY_SECRET (Secrets Manager): signs the login relay
   ATHENAEUM_NO_AUTH=1       local testing only: /mcp without sign-in
   ATHENAEUM_CHAT_PER_HOUR   chat requests per client address per hour, per instance (60)
+
+Logging: one JSON line on stdout per event (CloudWatch Logs on Lambda), {"event": ...}:
+  chat_question   persona, ip, chat (conversation id), turn, question
+  chat_answer     ... duration_ms, answer, tools [{tool, args}], model_requests, tokens
+  chat_error      ... the error text the reader was shown
+  chat_cancelled  the reader stopped or left before the answer finished
+  chat_rejected   persona, ip, status, error (unknown persona, rate limit, too long, bad body)
+  mcp_tool_call   tool, args, status, duration_ms (MCP)
+Questions and answers are cut at 4,000 characters.
 """
 
 from __future__ import annotations
@@ -126,9 +135,68 @@ def client_address(request: Request) -> str:
     return forwarded.split(",")[0].strip() or (request.client.host if request.client else "?")
 
 
-def log_tool_call(record: dict[str, Any]) -> None:
-    sys.stdout.write(json.dumps({"event": "mcp_tool_call", **record}, default=str) + "\n")
+def log_event(event: str, record: dict[str, Any]) -> None:
+    """One JSON line on stdout (CloudWatch Logs on Lambda): {"event": ..., ...}."""
+    sys.stdout.write(json.dumps({"event": event, **record}, default=str, ensure_ascii=False) + "\n")
     sys.stdout.flush()
+
+
+def log_tool_call(record: dict[str, Any]) -> None:
+    log_event("mcp_tool_call", record)
+
+
+LOG_TEXT = 4000  # characters of a question or answer kept in the log
+
+
+def clip(text: str, limit: int = LOG_TEXT) -> str:
+    return text if len(text) <= limit else text[:limit] + f"… [{len(text) - limit} more]"
+
+
+def last_user_text(messages: list[Any]) -> str:
+    """The text of the last user message in an AI SDK message list (the question just asked)."""
+    for m in reversed(messages):
+        if isinstance(m, dict) and m.get("role") == "user":
+            parts = m.get("parts") or []
+            return "\n".join(
+                p.get("text", "") for p in parts if isinstance(p, dict) and p.get("type") == "text"
+            )
+    return ""
+
+
+def run_summary(result: Any) -> dict[str, Any]:
+    """What a finished agent run did: its answer, the tools it called, and the tokens it used."""
+    from pydantic_ai.messages import ModelResponse, ToolCallPart
+
+    tools = [
+        {"tool": p.tool_name, "args": p.args_as_dict()}
+        for m in result.new_messages()
+        if isinstance(m, ModelResponse)
+        for p in m.parts
+        if isinstance(p, ToolCallPart)
+    ]
+    usage = result.usage()
+    return {
+        "answer": clip(str(result.output)),
+        "tools": tools,
+        "model_requests": usage.requests,
+        "input_tokens": usage.input_tokens,
+        "output_tokens": usage.output_tokens,
+    }
+
+
+def stream_errors(chunk: Any) -> list[str]:
+    """Error messages in a chunk of an AI SDK UI message stream ("data: {"type":"error",...}")."""
+    text = chunk.decode("utf-8", "replace") if isinstance(chunk, bytes) else str(chunk)
+    errors = []
+    for line in text.splitlines():
+        if line.startswith("data:") and '"error"' in line:
+            try:
+                data = json.loads(line[5:])
+            except ValueError:
+                continue
+            if isinstance(data, dict) and data.get("type") == "error":
+                errors.append(str(data.get("errorText", "")))
+    return errors
 
 
 def create_app() -> ASGIApp:
@@ -212,29 +280,70 @@ def create_app() -> ASGIApp:
         @server.custom_route("/api/chat", methods=["POST"])
         async def chat(request: Request) -> Response:
             persona = request.query_params.get("persona") or default_persona
+            ip = client_address(request)
+            started = time.monotonic()
+
+            def reject(status: int, error: str) -> Response:
+                log_event(
+                    "chat_rejected",
+                    {"persona": persona, "ip": ip, "status": status, "error": error},
+                )
+                return JSONResponse({"error": error}, status_code=status)
+
             agent = agents.get(persona)
             if agent is None:
-                return JSONResponse({"error": f"unknown persona {persona!r}"}, status_code=404)
-            if not limiter.allow(client_address(request)):
-                return JSONResponse(
-                    {"error": "Too many questions for now; try again in a while."}, status_code=429
-                )
+                return reject(404, f"unknown persona {persona!r}")
+            if not limiter.allow(ip):
+                return reject(429, "Too many questions for now; try again in a while.")
             body = await request.body()  # Starlette keeps it for the adapter to read again
             if len(body) > MAX_CHAT_BYTES:
-                return JSONResponse(
-                    {"error": "This conversation is too long; start a new one."}, status_code=413
-                )
+                return reject(413, "This conversation is too long; start a new one.")
             try:
-                messages = json.loads(body).get("messages") or []
+                payload = json.loads(body)
+                messages = payload.get("messages") or []
             except (ValueError, AttributeError):
-                return JSONResponse({"error": "invalid request body"}, status_code=400)
+                return reject(400, "invalid request body")
             if len(messages) > MAX_CHAT_MESSAGES:
-                return JSONResponse(
-                    {"error": "This conversation is too long; start a new one."}, status_code=413
-                )
-            return await VercelAIAdapter.dispatch_request(
-                request, agent=agent, sdk_version=7, usage_limits=USAGE_LIMITS
+                return reject(413, "This conversation is too long; start a new one.")
+
+            # One line per question, answer and error, tied together by the conversation id.
+            who = {"persona": persona, "ip": ip, "chat": payload.get("id")}
+            log_event(
+                "chat_question",
+                {**who, "turn": len(messages), "question": clip(last_user_text(messages))},
             )
+
+            def answered(result: Any) -> None:
+                duration = round((time.monotonic() - started) * 1000)
+                log_event("chat_answer", {**who, "duration_ms": duration, **run_summary(result)})
+
+            def cancelled(_cancelled: Any) -> None:
+                duration = round((time.monotonic() - started) * 1000)
+                log_event("chat_cancelled", {**who, "duration_ms": duration})
+
+            response = await VercelAIAdapter.dispatch_request(
+                request,
+                agent=agent,
+                sdk_version=7,
+                usage_limits=USAGE_LIMITS,
+                on_complete=answered,
+                on_cancel=cancelled,
+            )
+            # Errors reach the reader as "error" chunks in the stream: log what they were shown.
+            inner = getattr(response, "body_iterator", None)
+            if inner is not None:
+
+                async def watched() -> Any:
+                    async for chunk in inner:
+                        for error in stream_errors(chunk):
+                            duration = round((time.monotonic() - started) * 1000)
+                            log_event(
+                                "chat_error", {**who, "duration_ms": duration, "error": error}
+                            )
+                        yield chunk
+
+                response.body_iterator = watched()  # type: ignore[attr-defined]
+            return response
 
     @server.custom_route("/health", methods=["GET"])
     async def health(_request: Request) -> Response:
