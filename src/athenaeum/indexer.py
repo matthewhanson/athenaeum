@@ -133,6 +133,16 @@ def _extract_tags_from_metadata(metadata: dict[str, Any]) -> list[str]:
     return [t.strip() for t in tags if t.strip()]
 
 
+# A table of contents for people reading the file, between these markers, is not
+# embedded or indexed: it only repeats the file's headings.
+_TOC_BLOCK = re.compile(r"\n?<!-- toc -->.*?<!-- /toc -->\n*", re.S)
+
+
+def _strip_toc(content: str) -> str:
+    """Drop a <!-- toc --> ... <!-- /toc --> block."""
+    return _TOC_BLOCK.sub("\n", content)
+
+
 def _enrich_document_metadata(doc: Document) -> Document:
     """
     Enrich document with extracted metadata for filtering.
@@ -142,8 +152,10 @@ def _enrich_document_metadata(doc: Document) -> Document:
     - Section headers
     - Entity names (proper nouns)
     - Source file path components
+
+    A table of contents between <!-- toc --> markers is dropped.
     """
-    content = doc.text
+    content = _strip_toc(doc.text)
 
     # Extract YAML frontmatter
     frontmatter, content_without_fm = _extract_yaml_frontmatter(content)
