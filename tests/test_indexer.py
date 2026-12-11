@@ -7,7 +7,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 from llama_index.core import Document
 
-from athenaeum.indexer import build_index
+from athenaeum.indexer import _enrich_document_metadata, _strip_toc, build_index
 
 
 @pytest.fixture
@@ -83,3 +83,18 @@ def test_build_index_no_documents(_mock_setup, mock_reader, mock_validate, tmp_p
     assert result is not None
     assert "warning" in result
     assert "No documents" in result["warning"]
+
+
+def test_strip_toc():
+    text = "# Title\n\n<!-- toc -->\n**Contents**\n\n- [A](#a)\n<!-- /toc -->\n\n## A\n\nBody.\n"
+    assert _strip_toc(text) == "# Title\n\n## A\n\nBody.\n"
+    assert _strip_toc("no toc here") == "no toc here"
+
+
+def test_enrich_drops_toc():
+    doc = Document(
+        text="---\ntitle: T\n---\n# T\n\n<!-- toc -->\n- [A](#a)\n<!-- /toc -->\n\n## A\n\nBody.\n"
+    )
+    out = _enrich_document_metadata(doc)
+    assert "<!-- toc -->" not in out.text and "[A](#a)" not in out.text
+    assert "Body." in out.text
