@@ -257,8 +257,8 @@ def _download(uri: str) -> Path:
     bucket, _, prefix = uri[len("s3://") :].partition("/")
     prefix = prefix.rstrip("/") + "/" if prefix else ""
     dest = (
-        Path(os.environ.get("ATHENAEUM_CACHE", "/tmp/athenaeum-index"))
-        / hashlib.sha1(uri.encode()).hexdigest()[:12]
+        Path(os.environ.get("ATHENAEUM_CACHE", "/tmp/athenaeum-index"))  # nosec B108 (Lambda: /tmp is the only writable dir)
+        / hashlib.sha1(uri.encode(), usedforsecurity=False).hexdigest()[:12]
     )
     s3 = boto3.client("s3")
     count = 0

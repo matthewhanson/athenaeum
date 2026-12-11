@@ -132,7 +132,7 @@ class RateLimit:
 
 def client_address(request: Request) -> str:
     forwarded = request.headers.get("x-forwarded-for", "")
-    return forwarded.split(",")[0].strip() or (request.client.host if request.client else "?")
+    return str(forwarded.split(",")[0].strip() or (request.client.host if request.client else "?"))
 
 
 def log_event(event: str, record: dict[str, Any]) -> None:

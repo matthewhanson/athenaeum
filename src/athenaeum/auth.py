@@ -130,7 +130,7 @@ class CognitoVerifier:
             f"{self.config.domain}/oauth2/userInfo", headers={"Authorization": f"Bearer {token}"}
         )
         try:
-            with urllib.request.urlopen(req, timeout=10) as r:  # noqa: S310 (fixed https URL)
+            with urllib.request.urlopen(req, timeout=10) as r:  # noqa: S310  # nosec B310 (fixed https URL)
                 email = (json.load(r).get("email") or "").lower()
         except urllib.error.URLError as e:
             log.info("userInfo failed: %s", e)
@@ -213,7 +213,7 @@ class LoginRelay:
             {
                 "client_id": self.config.client_id,
                 "client_id_issued_at": int(time.time()),
-                "token_endpoint_auth_method": "none",
+                "token_endpoint_auth_method": "none",  # nosec B105 (OAuth method name)
                 "grant_types": ["authorization_code", "refresh_token"],
                 "response_types": ["code"],
                 "redirect_uris": uris,
@@ -274,7 +274,7 @@ class LoginRelay:
 
         def post() -> tuple[int, bytes]:
             try:
-                with urllib.request.urlopen(req, timeout=15) as r:  # noqa: S310 (fixed https URL)
+                with urllib.request.urlopen(req, timeout=15) as r:  # noqa: S310  # nosec B310 (fixed https URL)
                     return r.status, r.read()
             except urllib.error.HTTPError as e:
                 return e.code, e.read()
