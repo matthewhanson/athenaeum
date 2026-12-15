@@ -35,14 +35,14 @@ dependencies = [
   "llama-index-vector-stores-faiss>=0.1.0", # FAISS integration
   "llama-index-retrievers-bm25>=0.1.0", # BM25 retriever for hybrid search
   "faiss-cpu>=1.7.4", # FAISS backend (CPU)
-  "fastapi>=0.108.0", # API framework
+  "fastapi>=0.168.0", # API framework
   "uvicorn>=0.27.0", # ASGI server for FastAPI
   "pydantic>=2.5.0", # Data validation
   "torch>=2.0.0", # PyTorch (required by sentence-transformers)
-  "transformers>=4.36", # Transformers (required by sentence-transformers)
-  "openai>=1.0.0", # OpenAI API for chat/tool calling
+  "transformers>=5.27.1", # Transformers (required by sentence-transformers)
+  "openai>=3.68.0", # OpenAI API for chat/tool calling
   "pydantic-ai-slim[anthropic,mcp]>=2.79", # Persona agents and the MCP server
-  "boto3>=1.34.0", # Index download from S3
+  "boto3>=1.44.23", # Index download from S3
   "pyyaml>=6.0", # YAML parsing for frontmatter metadata
 ]
 
@@ -59,24 +59,24 @@ dev = [
   "pytest-cov>=5.0",
   "httpx>=0.27.0",  # For testing FastAPI
   "pytest-asyncio>=0.23.0",  # For async tests
-  "ruff>=0.6",
+  "ruff>=0.17.7",
   "mypy>=1.11",
   "bandit>=1.7",
   "pre-commit>=3.5",
   "botocore[crt]",  # local AWS sessions from `aws login`
 ]
 deploy = [
-  "aws-cdk-lib>=2.100.0",
+  "aws-cdk-lib>=2.279.0",
   "constructs>=10.0.0",
   "python-multipart>=0.0.6",  # OAuth form data
-  "boto3>=1.34.0",  # AWS SDK for S3 index download
+  "boto3>=1.44.23",  # AWS SDK for S3 index download
 ]
 llm-openai = [
   "llama-index-llms-openai>=0.6.4",  # OpenAI LLM provider
 ]
 llm-bedrock = [
   "llama-index-llms-bedrock>=0.1.0",  # AWS Bedrock LLM provider
-  "boto3>=1.34.0",  # AWS SDK
+  "boto3>=1.44.23",  # AWS SDK
 ]
 
 [build-system]
