@@ -41,7 +41,7 @@ dependencies = [
   "torch>=2.0.0", # PyTorch (required by sentence-transformers)
   "transformers>=4.36", # Transformers (required by sentence-transformers)
   "openai>=1.0.0", # OpenAI API for chat/tool calling
-  "pydantic-ai-slim[anthropic,mcp]>=2.79", # Persona agents and the MCP server
+  "pydantic-ai-slim[anthropic,mcp]>=2.81.0", # Persona agents and the MCP server
   "boto3>=1.34.0", # Index download from S3
   "pyyaml>=6.0", # YAML parsing for frontmatter metadata
 ]
